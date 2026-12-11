@@ -21,13 +21,16 @@ struct Handshake { let port: Int; let token: String }
 let APP_GROUP = "G2KGFJ9D9T.com.joytruepath.recorder"
 
 func handshakeURL() -> URL {
-    // Bundled (sandboxed) build: resolve the shared App Group container.
+    // Bundled MAS (sandboxed) build: resolve the shared App Group container.
     if let c = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: APP_GROUP) {
         return c.appendingPathComponent("TruePathRecorder/agent-control.json")
     }
-    // Standalone (non-sandboxed) build: read the same App Group container directly.
-    return FileManager.default.homeDirectoryForCurrentUser
-        .appendingPathComponent("Library/Group Containers/\(APP_GROUP)/TruePathRecorder/agent-control.json")
+    // Unsandboxed build (Direct/DMG, or `swift run` dev): the app has no App Group
+    // entitlement, so AgentControlServer writes the handshake to Application
+    // Support instead. Mirror that exact path here (must stay in sync with
+    // AgentControlServer.handshakeURL()).
+    return FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        .appendingPathComponent("TruePathRecorder/agent-control.json")
 }
 
 func readHandshake() -> Handshake? {
